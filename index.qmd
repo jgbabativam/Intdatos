@@ -1,0 +1,453 @@
+---
+title: "Métodos estadísticos para la integración de datos"
+subtitle: "Del emparejamiento de registros a la fusión de muestras probabilísticas y no probabilísticas"
+author:
+  - name: Giovany Babativa-Márquez, PhD
+    email: jgbabativam@unal.edu.co
+format:
+  gbabativa-revealjs:
+    logo: ""
+    footer: "35° Simposio Internacional de Estadística · UNAL, Bogotá · 14-17 julio 2026"
+incremental: false
+embed-resources: true
+highlight-style: dracula
+bibliography: references.bib
+suppress-bibliography: true
+---
+
+## {.center-x}
+
+::: {style="position:relative; width:100%; height:620px; margin:0 auto;"}
+
+<div style="position:absolute; top:0; left:0; width:100%; height:65%; overflow:hidden;">
+<img src="images/0Fondo.jpg" style="width:100%; height:100%; object-fit:cover; display:block;">
+</div>
+
+<div style="position:absolute; bottom:0; left:0; width:100%; height:25%; background:#ffffff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 5%;">
+<p style="font-size:1.1em; color:#192bcf; font-weight:600; margin:0;">"La combinación de algunos datos y un deseo ardiente de una respuesta no garantiza que pueda extraerse una respuesta razonable."</p>
+<p style="color:#000000; font-weight:bold; margin:0.3em 0 0 0;">John W. Tukey (1986)</p>
+</div>
+
+:::
+
+::: {.notes}
+~20 s. Tener más datos no es lo mismo que tener mejores respuestas. Integrar datos exige método, no solo apetito por la respuesta.
+
+No importa cuántas ganas tengamos de validar una teoría, si los datos recolectados no son los correctos o carecen de calidad, la estadística no hará milagros
+:::
+
+## Contenido {style="font-size: 90%;"}
+
+::: {.incremental}
+1. Motivación: ¿por qué integrar datos?
+2. Emparejamiento probabilístico de registros (record linkage)
+3. Inferencia predictiva: fusión estadística de datos (statistical matching)
+4. Combinación de muestras probabilísticas y no probabilísticas
+:::
+
+::: {.notes}
+~15 s. Roadmap rápido. Las tres primeras partes técnicas responden preguntas distintas sobre cómo combinar fuentes de datos.
+:::
+
+# Motivación {background-color="#0077b6"}
+
+## ¿Por qué integrar datos? {style="font-size: 82%;"}
+
+- Las encuestas probabilísticas son cada vez más costosas y enfrentan mayores tasas de no respuesta.
+- Al mismo tiempo, aumentan los registros administrativos (RIPS, SIMAT, PILA, RUAF, RUV, Sisben,...), big data y encuestas, pero ninguna fuente, por sí sola, suele bastar.
+- La pregunta ya no es *"¿qué encuesta necesito?"* sino *"¿qué combinación de fuentes me da la mejor respuesta?"*
+
+![](images/18DataIntegration.jpg){fig-align="center" width="78%"}
+
+::: {.notes}
+~40 s. Las 6V del Big Data (volumen, velocidad, variedad, veracidad, valor, visualización) cambian el punto de partida: ya no diseñamos una encuesta desde cero, diseñamos una integración.
+:::
+
+## Tres preguntas, tres soluciones {style="font-size: 78%;"}
+
+::: {style="display:flex; gap:1.2em; margin-top:0.8em;"}
+
+<div style="flex:1; background:#eaf6ff; border-top:6px solid #0077b6; border-radius:8px; padding:0.9em; text-align:center;">
+<strong>¿Las mismas unidades están en ambas fuentes y quiero identificarlas?</strong>
+<hr style="border-color:#0077b6; opacity:0.3;"/>
+<span style="color:#0077b6; font-weight:bold;">Record Linkage</span><br>
+<span style="font-size:0.75em;">emparejar registros → una sola unidad, sin duplicar</span>
+</div>
+
+<div style="flex:1; background:#eafaf1; border-top:6px solid #2a9d8f; border-radius:8px; padding:0.9em; text-align:center;">
+<strong>¿No necesariamente las mismas unidades, pero quiero su distribución conjunta?</strong>
+<hr style="border-color:#2a9d8f; opacity:0.3;"/>
+<span style="color:#2a9d8f; font-weight:bold;">Fusión estadística</span><br>
+<span style="font-size:0.75em;">combinar variables → más poder analítico</span>
+</div>
+
+<div style="flex:1; background:#fff6e9; border-top:6px solid #e08a1e; border-radius:8px; padding:0.9em; text-align:center;">
+<strong>¿Mi muestra es sesgada o no probabilística y quiero representatividad?</strong>
+<hr style="border-color:#e08a1e; opacity:0.3;"/>
+<span style="color:#e08a1e; font-weight:bold;">Integración NP + P</span><br>
+<span style="font-size:0.75em;">corregir el sesgo → inferencia válida</span>
+</div>
+
+:::
+
+::: {.fragment}
+::: {.re-blue}
+Tres preguntas distintas, tres familias de métodos; las tres comparten una misma lógica: usar lo que sí se conoce en una fuente para compensar lo que falta en otra. Adaptado de Paddock (2024).
+:::
+:::
+
+::: {.notes}
+~40 s. Este mapa organiza el resto de la charla: cada parte responde a una de estas tres preguntas.
+:::
+
+# Emparejamiento probabilístico (Record Linkage) {background-color="#0077b6"}
+
+## ¿Qué es el emparejamiento de registros? {style="font-size: 70%;"}
+
+Cuando dos archivos comparten variables y se espera que las **mismas unidades** aparezcan en ambos, el objetivo es decidir, para cada par de registros, si corresponden o no a la misma entidad.
+
+![](images/RL.png){fig-align="center" width="68%"}
+
+::: {style="display:flex; gap:0; margin:1em 0; font-size:0.8em; text-align:center;"}
+<div style="flex:1; background:#eaf6ff; border:1px solid #b8dcf5; padding:0.6em;"><strong>Archivo 1</strong><br>Y (variables de interés) · X (identificadores)</div>
+<div style="width:60px; display:flex; align-items:center; justify-content:center; font-size:1.4em; color:#0077b6;">⇄</div>
+<div style="flex:1; background:#eaf6ff; border:1px solid #b8dcf5; padding:0.6em;"><strong>Archivo 2</strong><br>X* (identificadores) · Z (variables de interés)</div>
+
+:::
+
+X y X* no siempre son idénticos (nombre, documento, dirección) — allí está el desafío.
+
+::: {.fragment}
+- **Determinístico**: reglas exactas sobre identificadores (directos o encriptados).
+- **Probabilístico**: marco de **Fellegi-Sunter (1969)** y sus extensiones.
+:::
+
+::: {.notes}
+~45 s. La estructura de dos archivos es la misma que usa Paddock (2024, pp.41-42): un archivo aporta Y, el otro Z, y X es el puente para decidir si es la misma unidad.
+:::
+
+## Procedimiento {style="font-size: 75%;"}
+
+![](images/RL2.png){fig-align="center" width="90%"}
+
+## El marco de Fellegi-Sunter (1969) {style="font-size: 78%;"}
+
+Para cada par de registros se construye un **vector de comparación** $\gamma$ (¿coincide el nombre? ¿la fecha? ¿el municipio?). Se estima la razón de verosimilitud:
+
+</br>
+
+$$R(\gamma) = \frac{P(\gamma \mid \text{es un vínculo verdadero})}{P(\gamma \mid \text{no es un vínculo})} = \frac{m(\gamma)}{u(\gamma)}$$
+
+La regla óptima minimiza la probabilidad de error para un nivel de error dado, definiendo dos umbrales $T_\lambda < T_\mu$:
+
+</br>
+
+::: {style="display:flex; align-items:center; margin:1em 0; font-size:0.78em; text-align:center;"}
+<div style="flex:1; background:#ffe1e1; border-radius:10px 0 0 10px; padding:0.7em;"><strong>No-vínculo</strong><br>$R(\gamma)\le T_\lambda$</div>
+<div style="flex:1; background:#fff3cd; padding:0.7em;"><strong>Revisión manual</strong><br>$T_\lambda < R(\gamma) < T_\mu$</div>
+<div style="flex:1; background:#d4f5dd; border-radius:0 10px 10px 0; padding:0.7em;"><strong>Vínculo</strong><br>$R(\gamma)\ge T_\mu$</div>
+
+:::
+
+::: {.notes}
+~50 s. Fellegi y Sunter formalizan lo que hasta 1969 se hacía de forma artesanal: convierten el emparejamiento en un problema de decisión estadística con error controlado.
+:::
+
+## Implementación {style="font-size: 78%;"}
+
+![](images/GitHub.png){fig-align="center" width="75%"}
+
+<span style="font-size:0.65em;">[Babativa-Márquez, JG. & Gutiérrez, A. (2026)](https://jgbabativam.github.io/Libro_PES/implementaci%C3%B3n.html)</span>
+
+## Extensión bayesiana y desafíos {style="font-size: 78%;"}
+
+El enfoque clásico asume que los vectores de comparación son **independientes entre pares** y **entre campos dado el estatus de coincidencia** — supuestos que se violan con frecuencia.
+
+::: {.incremental}
+- **Falta de transitividad**: A vincula con B, B vincula con C, pero A no vincula con C.
+- **Enfoque bayesiano**: trata la estructura de vínculos como un parámetro latente con distribución posterior — permite **propagar la incertidumbre del emparejamiento** hacia el análisis posterior, en vez de tratarlo como un paso "limpio" y determinístico.
+- Modelos particionales que **imponen transitividad** (Sadinle, 2014) y métodos semisupervisados que usan clasificaciones manuales para mejorar el desempeño.
+:::
+
+::: {.fragment}
+::: {.callout-note}
+La pregunta relevante deja de ser *"¿se vinculó bien?"* y pasa a ser *"¿qué tan segura es esa decisión, y cómo afecta mis estimaciones finales?"*
+:::
+:::
+
+::: {.notes}
+~40 s. Basado en Paddock (2024, pp.41-48) y en la discusión de Binette y Steorts (2022, 2023) sobre los límites del marco clásico.
+:::
+
+## Caso: Comisión para el Esclarecimiento de la Verdad (CEV) {style="font-size: 74%;"}
+
+Proyecto conjunto **CEV – JEP – HRDAG**: *Integración de datos y estimaciones estadísticas de víctimas en el marco del conflicto armado* colombiano.
+
+::: {style="display:flex; gap:0.8em; margin:0.8em 0; text-align:center; font-size:0.78em;"}
+<div style="flex:1; background:#eaf6ff; border-left:5px solid #0077b6; padding:0.6em;"><span style="font-size:1.6em; font-weight:bold; color:#0077b6;">112</span><br>fuentes de información</div>
+<div style="flex:1; background:#eaf6ff; border-left:5px solid #0077b6; padding:0.6em;"><span style="font-size:1.6em; font-weight:bold; color:#0077b6;">+40</span><br>organizaciones e instituciones</div>
+<div style="flex:1; background:#eaf6ff; border-left:5px solid #0077b6; padding:0.6em;"><span style="font-size:1.6em; font-weight:bold; color:#0077b6;">12,8 M</span><br>registros consolidados</div>
+<div style="flex:1; background:#eaf6ff; border-left:5px solid #0077b6; padding:0.6em;"><span style="font-size:1.6em; font-weight:bold; color:#0077b6;">1,08 M</span><br>pares positivos de entrenamiento</div>
+
+:::
+
+- Se tuvieron en cuenta 5 violaciones a los derechos humanos: Homicidio, Desaparición forzada, Secuestro, Reclutamiento ilícito (de niños, niñas y adolescentes) y Desplazamiento forzado.
+- Campos **mínimos** para decidir si dos registros son la misma víctima: nombre, apellido, **lugar** (departamento) y **tiempo** (año) del hecho — el **modo** (tipo de violencia) actúa como variable de bloqueo adicional.
+- Un equipo humano entrenó el modelo de bloques; el acuerdo con analistas de la JEP superó 0,9 en la mayoría de los casos.
+- Tras deduplicar (los "correferentes"), el subregistro se estima con **Estimación por Sistemas Múltiples** (LCMCR, Manrique-Vallier 2016).
+- Se estimó 8,9 millones de víctimas únicas asociadas exclusivamente a los 5 hechos que analizados.
+
+::: {.notes}
+~55 s. Este es un ejemplo real de emparejamiento probabilístico a gran escala con consecuencias directas sobre derechos humanos y justicia transicional.
+:::
+
+## Caso: cobertura censal en Bolivia {style="font-size: 76%;"}
+
+Medir la **omisión censal** requiere emparejar los registros del censo con los de una **Encuesta de Posenumeración Censal (EPC)**.
+
+</br>
+**Sistema de Estimación Dual**
+
+<table style="width:100%; font-size:0.7em; border-collapse:collapse; text-align:center;">
+<tr><td></td><td style="background:#f0f0f0;"><strong>En la encuesta</strong></td><td style="background:#f0f0f0;"><strong>Fuera</strong></td></tr>
+<tr><td style="background:#f0f0f0;"><strong>En el censo</strong></td><td style="background:#d4f5dd; padding:0.5em;">$n_{11}$ observado</td><td style="background:#d4f5dd; padding:0.5em;">$n_{10}$ observado</td></tr>
+<tr><td style="background:#f0f0f0;"><strong>Fuera del censo</strong></td><td style="background:#d4f5dd; padding:0.5em;">$n_{01}$ observado</td><td style="background:#ffe1a8; padding:0.5em;">$n_{00}=\,?$</td></tr>
+</table>
+
+</br>
+
+El emparejamiento define qué cae en $n_{11}$, $n_{10}$, $n_{01}$; la celda $n_{00}$ (omitidos por ambas fuentes) es la que el modelo debe **estimar**.
+
+::: {.fragment}
+El emparejamiento usa geolocalización, codificación fonética (Metaphone) y similitud de cadenas (Jaro-Winkler): p. ej. *"Yeni Gomes"* (EPC) vs. *"Yenny Gómez Pérez"* (Censo) → similitud 0,93, a 15 metros de distancia — se declara vínculo.
+:::
+
+::: {.notes}
+~55 s. El ejemplo aplicado del libro usa nombres simulados pero el proceso —geolocalización, fonética, distancia de cadenas— es el que se aplicó en la práctica en Bolivia.
+:::
+
+## Un libro sobre el tema {style="font-size: 80%;"}
+
+::: {.columns}
+::: {.column width="38%"}
+![](images/bookPES.png){fig-align="center" width="100%"}
+:::
+::: {.column width="62%"}
+**Encuestas de posenumeración censal: fundamentos estadísticos para su diseño y análisis**
+
+Gutiérrez, A. y Babativa-Márquez, G. (2026). *Serie Estudios Estadísticos* (111), CEPAL.
+
+::: {.re-blue}
+[Descargue el libro](https://www.cepal.org/es/publicaciones/85913-encuestas-posenumeracion-censal-fundamentos-estadisticos-su-diseno-analisis/)
+:::
+:::
+:::
+
+::: {.notes}
+~25 s. Slide de visibilidad: el libro documenta con más profundidad el caso de Bolivia que acabamos de ver.
+:::
+
+# Inferencia predictiva: fusión estadística de datos {background-color="#0077b6"}
+
+## Fusión estadística: descripción del problema {style="font-size: 74%;"}
+
+Dos muestras, **sin unidades en común**, que comparten variables auxiliares $X$:
+
+![](images/DataFusion.png){fig-align="center" width="78%"}
+
+<span style="font-size:0.65em;">Adaptado de D'Orazio, Di Zio y Scanu (2006); Paddock (2024, p.48).</span>
+
+**Objetivo:** estimar la distribución conjunta $f(x,y,z)$, nunca observada directamente, para analizar $Y$ y $Z$ **juntas**, aunque provengan de encuestas distintas.
+
+::: {.fragment}
+**Supuesto identificador:** $$Y \perp Z \mid X$$
+
+<div style="color:#1f77b4;">
+Dado $X$, no hay asociación residual entre $Y$ y $Z$ que el emparejamiento no pueda capturar.
+</div>
+:::
+
+
+::: {.notes}
+~50 s. A diferencia del record linkage, aquí no hay una "unidad verdadera" que buscar: se trabaja con la distribución, no con el individuo.
+:::
+
+## Caso: encuestas de audiencia + Encuesta de Calidad de Vida {style="font-size: 76%;"}
+
+Un caso típico: una encuesta de **consumo de TV y radio** mide hábitos de audiencia, pero tiene pocas variables socioeconómicas; la **Encuesta Nacional de Calidad de Vida (ECV)** tiene el perfil socioeconómico completo, pero no mide audiencias.
+
+::: {style="display:flex; align-items:center; justify-content:center; gap:0; margin:1.2em 0; font-size:0.78em; text-align:center;"}
+<div style="flex:1.1; background:#eaf6ff; border:1px solid #b8dcf5; border-radius:8px; padding:0.8em;"><strong>Encuesta de audiencias</strong><br>$X$ (demografía) + $Y$ (consumo TV/radio)</div>
+<div style="width:70px; text-align:center; font-size:1.3em; color:#2a9d8f;">✚</div>
+<div style="flex:1.1; background:#fff6e9; border:1px solid #f5dcaa; border-radius:8px; padding:0.8em;"><strong>ECV</strong><br>$X$ (demografía) + $Z$ (ingreso, gasto, estrato)</div>
+
+:::
+
+::: {.fragment}
+::: {style="text-align:center; background:#eafaf1; border:1px solid #b8e6cf; border-radius:8px; padding:0.8em; font-size:0.8em;"}
+⬇ fusión estadística usando $X$ como puente ⬇<br>
+<strong>Archivo sintético:</strong> perfil de audiencia por nivel de ingreso, estrato y gasto en el hogar — sin haber preguntado nunca ambas cosas a la misma persona.
+
+:::
+:::
+
+::: {.notes}
+~45 s. Esto amplía el poder analítico sin encarecer ninguna de las dos encuestas: cada una sigue midiendo solo lo suyo.
+:::
+
+## Caso: diseño de cuestionario dividido {style="font-size: 76%;"}
+
+Cuando el cuestionario es demasiado extenso, se puede repartir la carga entre submuestras — un **split questionnaire design** (Chipperfield et al., 2012).
+
+::: {style="margin:1em 0;"}
+<div style="background:#eaf6ff; border:1px solid #b8dcf5; border-radius:8px; padding:0.6em; text-align:center; font-size:0.8em;"><strong>Bloque común</strong> — variables X, aplicadas a toda la muestra</div>
+<div style="display:flex; gap:0.8em; margin-top:0.5em;">
+<div style="flex:1; background:#eafaf1; border:1px solid #b8e6cf; border-radius:8px; padding:0.6em; text-align:center; font-size:0.8em;"><strong>Bloque A</strong> → Submuestra 1<br><span style="font-size:0.8em;">mide $Y_1$</span></div>
+<div style="flex:1; background:#fff6e9; border:1px solid #f5dcaa; border-radius:8px; padding:0.6em; text-align:center; font-size:0.8em;"><strong>Bloque B</strong> → Submuestra 2<br><span style="font-size:0.8em;">mide $Y_2$</span></div>
+</div>
+<div style="text-align:center; font-size:1.2em; color:#0077b6; margin:0.3em 0;">⬇</div>
+<div style="background:#ffe9ea; border:1px solid #f3b8bc; border-radius:8px; padding:0.6em; text-align:center; font-size:0.8em;"><strong>Fusión estadística</strong> → un solo archivo analítico con $X, Y_1, Y_2$</div>
+
+:::
+
+::: {.fragment}
+Kim et al. (2016) resuelven esto como un problema de imputación: modelan $f(y_1\mid x)$ y $f(y_2\mid x,y_1)$, y usan un algoritmo **EM** para estimar los parámetros y predecir lo no observado.
+:::
+
+::: {.notes}
+~45 s. Basado en Kim (2026), capítulo 15 "Predictive inference", pp.208-210. Reduce la carga del entrevistado sin perder la posibilidad de analizar Y1 y Y2 conjuntamente.
+:::
+
+# Combinación de muestras probabilísticas y no probabilísticas {background-color="#0077b6"}
+
+## Recordando el marco {style="font-size: 78%;"}
+
+Ya vimos este problema en la charla anterior: una muestra **no probabilística A** (con $X,Y$, sin pesos) y una muestra **probabilística B** (con $X$ y pesos, sin $Y$).
+
+![](images/25DataInt_Structure.png){fig-align="center" width="70%"}
+
+::: {style="display:flex; gap:0.8em; margin-top:0.6em; font-size:0.72em; text-align:center;"}
+<div style="flex:1; background:#eaf6ff; padding:0.5em; border-radius:6px;"><strong>IPW</strong><br>propensión a estar en A [@chen2020doubly]</div>
+<div style="flex:1; background:#eafaf1; padding:0.5em; border-radius:6px;"><strong>Imputación masiva</strong><br>modelo entrenado en A, aplicado en B [@kim2021massimputation]</div>
+<div style="flex:1; background:#fff6e9; padding:0.5em; border-radius:6px;"><strong>Doblemente robusto</strong><br>válido si uno de los dos modelos es correcto [@yang2020doubly]</div>
+
+:::
+
+::: {.notes}
+~30 s. Recapitulación deliberadamente breve — el marco completo (IPW, imputación masiva, doble robustez, supuestos tipo inferencia causal) se presentó en la charla "Evolución de la teoría del muestreo".
+:::
+
+## Casos DNP: logística y migración {style="font-size: 68%;"}
+
+::: {.columns}
+::: {.column width="50%"}
+**Encuesta Nacional Logística 2024**
+
+- Marco 1 (lista): RUES, **1.009.559** empresas.
+- Marco 2 (áreas): DANE, **505.024** manzanas en 1.122 municipios.
+- **14%** de la muestra: invitaciones masivas de agremiaciones (no probabilística).
+- LASSO selecciona el soporte común $X$; **IPW + calibración GREG** integran ambas fracciones.
+:::
+::: {.column width="50%"}
+**Población migrante venezolana (CONPES 4100)**
+
+- ANDA-DNP catálogo #176: sin marco de lista actualizado → diseño **no probabilístico** en 3 etapas, 2.600 hogares en 43 municipios.
+- Se integra con una encuesta **probabilística** de +6.000 hogares migrantes (CNC para el PMA/WFP).
+- Modelo **doblemente robusto** (IPW + imputación masiva vía GEE) + calibración raking.
+:::
+:::
+
+::: {.fragment}
+::: {.callout-note}
+Dos operaciones estadísticas reales del DNP, dos soluciones del mismo marco: cuando falta un marco de lista confiable, la representatividad se recupera con un modelo, no con más presupuesto de campo.
+:::
+:::
+
+::: {.notes}
+~50 s. anda.dnp.gov.co/index.php/catalog/176/sampling documenta el segundo caso; los Word "DNPMig" contienen el detalle metodológico completo.
+:::
+
+## Caso: CNC Ratings — medición de audiencias de TV {style="font-size: 74%;"}
+
+Un modelo doblemente robusto que integra encuestas oficiales y registros administrativos para ampliar radicalmente el universo medido — de 22 a **más de 700 municipios** (81% de la población).
+
+![](images/RPD.png){fig-align="center" width="82%"}
+
+::: {.fragment}
+**43 millones** de personas, **+16 millones** de hogares y **1.000 establecimientos comerciales** — la primera medición de audiencias que incluye consumo fuera del hogar en Colombia.
+:::
+
+::: {.notes}
+~40 s. GEIH y ECV (DANE) aportan la estructura poblacional; MinTIC aporta conectividad; las proyecciones DANE cierran el marco. Todo confluye en un repositorio (RPD) que alimenta el modelo doblemente robusto.
+:::
+
+# Tendencias y reflexión final {background-color="#0077b6"}
+
+## Tendencias y direcciones {style="font-size: 78%;"}
+
+Kim (2026) agrupa la inferencia analítica, la inferencia predictiva y el análisis de muestras no probabilísticas como los **temas de frontera** de la estadística de encuestas actual. Algunas líneas activas:
+
+::: {.incremental}
+- **Calibración de entropía generalizada** y calibración "debiasing" para mecanismos de selección no ignorables (MNAR) en muestras no probabilísticas (Kwon et al., 2024-2025).
+- **Emparejamiento bayesiano** que propaga la incertidumbre del vínculo hacia las estimaciones finales, en vez de tratarlo como un paso limpio previo al análisis (Sadinle, 2014; Binette y Steorts, 2022).
+- **Inferencia predictiva multinivel y temporal**: de fusionar dos encuestas a fusionar paneles, series de tiempo y modelos de área pequeña bajo un mismo marco (Kim, 2026, cap. 15).
+- **Modelos de error de medición** para encuestas de modo mixto — cada vez más relevantes con la mezcla de presencial, telefónico y digital.
+:::
+
+::: {.notes}
+~50 s. El hilo común: menos "una encuesta, un método" y más modelos que combinan explícitamente varias fuentes con su incertidumbre.
+:::
+
+## Del registro a la muestra {style="font-size:85%;"}
+
+::: {.incremental}
+- **Record linkage** resuelve *¿es la misma unidad?* — la unidad de análisis es el par de registros.
+- **Fusión estadística** resuelve *¿qué distribución conjunta describe variables que nunca se midieron juntas?* — la unidad de análisis es la distribución.
+- **Integración NP+P** resuelve *¿a quién representa esta muestra?* — la unidad de análisis es la población objetivo.
+:::
+
+::: {.fragment}
+<div style="position:absolute; bottom:0; left:0; width:100%; height:25%; background:#ffffff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 5%;">
+<p style="font-size:1.1em; color:#192bcf; font-weight:600; margin:0;">Tres preguntas distintas, una misma disciplina: usar lo que sabemos en una fuente para responder por lo que falta en otra.</p>
+</div>
+
+:::
+
+::: {.notes}
+La idea de cierre retoma la apertura: el método —no solo el apetito por la respuesta— es lo que convierte datos combinados en inferencia válida.
+:::
+
+## Gracias {background-color="#ddf3ff"}
+
+::: {style="text-align:center; margin-top:8%;"}
+**Giovany Babativa-Márquez, PhD**
+
+jgbabativam@unal.edu.co
+
+[github.com/jgbabativam](https://github.com/jgbabativam)
+:::
+
+# Referencias {style="font-size: 58%;"}
+
+::: {style="font-size: 0.62em; line-height:1.3;"}
+- Binette, O., y R.C. Steorts. 2022. «(Almost) all of entity resolution». *Science Advances* 8 (12).
+- Binette, O., y R.C. Steorts. 2023. «Fellegi-Sunter assumptions and their limitations». Discusión sobre el marco clásico de emparejamiento probabilístico.
+- Centro Nacional de Consultoría (CNC). 2026. *CNC Ratings: nueva herramienta de medición de audiencias de televisión en Colombia*. centronacionaldeconsultoria.com
+- Chen, Y., P. Li, y C. Wu. 2020. «Doubly robust inference with nonprobability survey samples». *Journal of the American Statistical Association* 115 (532): 2011-2021.
+- Chipperfield, J., G. Brown, y B. Bell. 2012. «Split questionnaire designs: theory and practice». *Survey Methodology*.
+- Comisión para el Esclarecimiento de la Verdad (CEV), Jurisdicción Especial para la Paz (JEP), y Human Rights Data Analysis Group (HRDAG). 2022. *Integración de datos y estimaciones estadísticas de víctimas en el marco del conflicto armado*.
+- Departamento Nacional de Planeación (DNP). 2024. *Encuesta Nacional Logística 2024: Documento metodológico*. Subdirección de Logística.
+- Departamento Nacional de Planeación (DNP). 2024. *Evaluación institucional del Documento CONPES 4100 de 2022*. ANDA-DNP, catálogo 176. anda.dnp.gov.co/index.php/catalog/176/sampling
+- D'Orazio, M., M. Di Zio, y M. Scanu. 2006. *Statistical Matching: Theory and Practice*. Wiley.
+- Fellegi, I.P., y A.B. Sunter. 1969. «A theory for record linkage». *Journal of the American Statistical Association* 64 (328): 1183-1210.
+- Gutiérrez, A., y G. Babativa-Márquez. 2026. *Encuestas de posenumeración censal: fundamentos estadísticos para su diseño y análisis*. Serie Estudios Estadísticos (111), LC/TS.2026/117. CEPAL.
+- Kim, J.K. 2026. *Statistics in Survey Sampling*. Chapman & Hall/CRC Texts in Statistical Science.
+- Kim, J.K., S. Park, Y. Chen, y C. Wu. 2021. «Combining non-probability and probability survey samples through mass imputation». *Journal of the Royal Statistical Society Series A* 184 (3): 941-963.
+- Kim, J.K., y colaboradores. 2016. «Parametric mass imputation for a split questionnaire design». *Journal of the American Statistical Association*.
+- Kwon, Y., y colaboradores. 2024-2025. «Generalized entropy calibration for the analysis of non-probability samples».
+- Manrique-Vallier, D. 2016. «Bayesian population size estimation using non-nested dual-record systems». *Biometrics*.
+- Paddock, S. 2024. *Data linkage and statistical matching for expanding the analytic power of survey data*. Presentación de curso corto.
+- Sadinle, M. 2014. «Detecting duplicates in a homicide registry using a Bayesian partitioning approach». *Annals of Applied Statistics* 8 (4): 2404-2434.
+- Tukey, J.W. 1986. «Sunset salvo». *The American Statistician* 40 (1): 72-76.
+- Yang, S., J.K. Kim, y R. Song. 2020. «Doubly robust inference when combining probability and non-probability samples with high dimensional data». *Journal of the Royal Statistical Society Series B* 82 (2): 445-465.
+:::
